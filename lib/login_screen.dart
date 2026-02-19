@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:responsive_design/sign_up_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:responsive_design/auth_service.dart';
@@ -27,6 +28,13 @@ class _LoginScreenState extends State<LoginScreen> {
   final _authService = AuthService();
 
   @override
+  void dispose(){
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -51,7 +59,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // show a spinning circle while logging in
                 _isLoading ? const CircularProgressIndicator() : _loginButton(),
-              ]
+
+                const SizedBox(height: 8),
+                _createAccountButton(),
+              ],
             ),
           ),
         ),
@@ -76,9 +87,9 @@ class _LoginScreenState extends State<LoginScreen> {
         prefixIcon: Icon(Icons.person),
       ),
       validator: (value) {
-        if (value == null || value.trim().isEmpty){
-          return 'Please enter your username';
-        }
+        final v = value?.trim() ?? '';
+        if(v.isEmpty) return 'Please enter your email';
+        if(!v.contains('@')) return 'Please enter a valid email';
         return null;
       },
     );
@@ -101,9 +112,16 @@ class _LoginScreenState extends State<LoginScreen> {
           },
         ),
       ),
-      validator: null, //TO DO 
+      validator: (value) {
+  if (value == null || value.isEmpty) {
+    return 'Please enter your password';
+  }
+  return null;
+},
+
     );
   }
+
   //login button
   Widget _loginButton(){
     return ElevatedButton(
@@ -115,7 +133,19 @@ class _LoginScreenState extends State<LoginScreen> {
       child: const Text('LogIn'),
       );
 } 
-void _submitLogin()async{
+
+Widget _createAccountButton(){
+  return TextButton(
+    onPressed: () {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const SignUpScreen()),
+      );
+    },
+    child: const Text('Create an account'),
+  );
+}
+
+Future<void> _submitLogin()async{
   if(!_formKey.currentState!.validate()) return;
 
   // start spinning the progress indicator
@@ -129,14 +159,14 @@ void _submitLogin()async{
 
     //from the inherited state we can check to make sure the
     // signing widget is still on the screen
-    if(!mounted) return; //TO DO signout 
+    if(!mounted) return;
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (context) => const ProfileCard()),
     );
   }
   catch(e){
-    if(!mounted)return; //TODO error popup (Toast)
+    if(!mounted)return; 
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -146,7 +176,7 @@ void _submitLogin()async{
     );
   }
   finally{
-    setState(() => _isLoading = false);      
+    if (mounted) setState(() => _isLoading = false);      
   }
 
   
